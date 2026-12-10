@@ -142,6 +142,11 @@ final class SessionViewModel: ObservableObject {
         speechManager.setPauseThreshold(config.speechPauseThreshold)
         speechManager.configureElevenLabs(apiKey: config.elevenLabsAPIKey, voiceId: config.elevenLabsVoiceId)
         speechManager.wakeWordEnabled = config.wakeWordEnabled
+        WakeWord.setCustom(config.customWakeWord)
+        if AudioSessionManager.shared.useGlassesMic != config.glassesMic {
+            AudioSessionManager.shared.useGlassesMic = config.glassesMic
+            if state != .disconnected { try? AudioSessionManager.shared.configureForVoiceChat() }
+        }
         phoneActions.memory = config.memoryEnabled ? memory : nil
         cameraManager.configure(frameInterval: config.videoFrameInterval, jpegQuality: config.videoJPEGQuality)
         rayBanManager.configure(frameInterval: config.videoFrameInterval, jpegQuality: config.videoJPEGQuality)
