@@ -38,6 +38,10 @@ struct ClaudeConfig: Codable, Equatable {
     var autoListen: Bool = true
     /// Wake word "Hey Claude" / "Claudi" – the app waits hands-free for you
     var wakeWordEnabled: Bool = true
+    /// Own wake word instead of "Hey Claude" (empty = default)
+    var customWakeWord: String = ""
+    /// Listen through the glasses' Bluetooth microphone. Off = iPhone microphone, replies still play on the glasses.
+    var glassesMic: Bool = false
     /// No PC: model for the direct Claude API
     var directModel: String = DirectClaudeClient.defaultModel
     /// PC unreachable → automatically ask directly (only with an API key)
@@ -80,7 +84,7 @@ struct ClaudeConfig: Codable, Equatable {
         case gatewayHost, remoteHost, gatewayPort, connectionMode, videoFrameInterval, videoJPEGQuality
         case speechPauseThreshold, elevenLabsVoiceId, speechLanguage, autoListen, wakeWordEnabled
         case directModel, directFallback, webSearchEnabled, memoryEnabled, listenWhenLocked, keepScreenOn
-        case glassesGestures
+        case glassesGestures, customWakeWord, glassesMic
     }
 
     var isConfigured: Bool { baseURL != nil && !channelToken.isEmpty }
@@ -171,6 +175,8 @@ extension ClaudeConfig {
         memoryEnabled = try c.decodeIfPresent(Bool.self, forKey: .memoryEnabled) ?? defaults.memoryEnabled
         listenWhenLocked = try c.decodeIfPresent(Bool.self, forKey: .listenWhenLocked) ?? defaults.listenWhenLocked
         keepScreenOn = try c.decodeIfPresent(Bool.self, forKey: .keepScreenOn) ?? defaults.keepScreenOn
+        customWakeWord = try c.decodeIfPresent(String.self, forKey: .customWakeWord) ?? defaults.customWakeWord
+        glassesMic = try c.decodeIfPresent(Bool.self, forKey: .glassesMic) ?? defaults.glassesMic
         glassesGestures = try c.decodeIfPresent(Bool.self, forKey: .glassesGestures) ?? defaults.glassesGestures
     }
 }
