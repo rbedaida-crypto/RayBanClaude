@@ -10,7 +10,15 @@ import AVFoundation
 final class AudioSessionManager {
     static let shared = AudioSessionManager()
 
-    private let options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP]
+    /// true = microphone of the glasses (HFP). false = iPhone microphone, sound over A2DP to the glasses.
+    var useGlassesMic = false
+
+    private var options: AVAudioSession.CategoryOptions {
+        useGlassesMic ? [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP]
+                      : [.defaultToSpeaker, .allowBluetoothA2DP]
+    }
+    /// `.voiceChat` would force the Bluetooth microphone – with the iPhone microphone use `.default`
+    private var mode: AVAudioSession.Mode { useGlassesMic ? .voiceChat : .default }
 
     private init() {
         setupNotifications()
@@ -20,10 +28,11 @@ final class AudioSessionManager {
     func configureForVoiceChat() throws {
         let session = AVAudioSession.sharedInstance()
         let alreadyConfigured = session.category == .playAndRecord
-            && session.mode == .voiceChat
+            && session.mode == mode
             && session.categoryOptions.isSuperset(of: options)
+            && (useGlassesMic || !session.categoryOptions.contains(.allowBluetoothHFP))
         if !alreadyConfigured {
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
+            try session.setCategory(.playAndRecord, mode: mode, options: options)
         }
         try session.setActive(true)
         routeToBluetoothMicIfAvailable()
@@ -35,6 +44,13 @@ final class AudioSessionManager {
         let session = AVAudioSession.sharedInstance()
         guard let inputs = session.availableInputs else { return }
         let current = session.currentRoute.inputs.first
+
+        guard useGlassesMic else {
+            if current?.portType != .builtInMic, let mic = inputs.first(where: { $0.portType == .builtInMic }) {
+                setPreferred(mic, in: session)
+            }
+            return
+        }
 
         // 1. The glasses always take priority – also over car, AirPods & co.
         if let glasses = inputs.first(where: Self.isMetaGlasses) {
@@ -78,6 +94,7 @@ final class AudioSessionManager {
     var currentRouteLabel: String {
         let route = AVAudioSession.sharedInstance().currentRoute
         guard let input = route.inputs.first else { return "–" }
+        if !useGlassesMic { return "iPhone → \(route.outputs.first?.portName ?? "–")" }
         if Self.isMetaGlasses(input) { return "Glasses (\(input.portName))" }
         return Self.isBluetooth(input) ? input.portName : "iPhone"
     }

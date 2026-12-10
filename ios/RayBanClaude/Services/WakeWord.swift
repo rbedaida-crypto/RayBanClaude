@@ -13,16 +13,38 @@ enum WakeWord {
     }
 
     /// Word sequences (already normalized: lowercase, no accents)
-    static let phrases: [[String]] = [
+    private static let defaultPhrases: [[String]] = [
         ["hey", "claude"], ["hey", "cloud"], ["hey", "claud"], ["hey", "klaud"], ["hey", "clod"], ["hey", "klod"],
         ["hey", "claudi"], ["hey", "klaudi"],
         ["oye", "claude"], ["oye", "claud"], ["oye", "clod"], ["oye", "claudi"], ["ey", "claude"], ["ei", "claude"], ["hola", "claude"],
         ["hi", "claude"], ["hallo", "claude"], ["hello", "claude"], ["ok", "claude"], ["okay", "claude"], ["he", "claude"], ["hei", "claude"],
+        ["eh", "claude"], ["et", "claude"], ["e", "claude"], ["he", "cloud"], ["eh", "cloud"],
         ["claudi"], ["klaudi"], ["claudie"], ["klaudie"], ["clodi"], ["glaudi"],
     ]
 
     /// Helps the speech recognizer spell these words correctly
-    static let contextualStrings = ["Hey Claude", "Oye Claude", "Claude", "Claudi"]
+    static var contextualStrings: [String] {
+        custom.isEmpty ? ["Hey Claude", "Oye Claude", "Claude", "Claudi"] : [custom]
+    }
+
+    /// Own wake word from the settings; empty = "Hey Claude"
+    private(set) static var custom = ""
+    private(set) static var phrases: [[String]] = defaultPhrases
+
+    static func setCustom(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = splitWords(trimmed).map(\.word)
+        custom = words.isEmpty ? "" : trimmed
+        phrases = words.isEmpty ? defaultPhrases : [words]
+    }
+
+    private static func splitWords(_ text: String) -> [(word: String, range: Range<String.Index>)] {
+        var words: [(word: String, range: Range<String.Index>)] = []
+        text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: .byWords) { substring, range, _, _ in
+            if let substring { words.append((normalize(substring), range)) }
+        }
+        return words
+    }
 
     /// Display text in the app
     static let displayName = "“Hey Claude”, “Oye Claude” or “Claudi”"
@@ -33,10 +55,7 @@ enum WakeWord {
 
     /// Earliest wake word in the text, or nil
     static func match(in text: String) -> Match? {
-        var words: [(word: String, range: Range<String.Index>)] = []
-        text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: .byWords) { substring, range, _, _ in
-            if let substring { words.append((normalize(substring), range)) }
-        }
+        let words = splitWords(text)
         for start in words.indices {
             for phrase in phrases where start + phrase.count <= words.count {
                 let candidate = words[start..<(start + phrase.count)].map(\.word)
