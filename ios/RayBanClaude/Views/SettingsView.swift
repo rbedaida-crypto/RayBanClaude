@@ -334,7 +334,13 @@ struct SettingsView: View {
                 LabeledContent("Send after speech pause", value: String(format: "%.1f s", viewModel.config.speechPauseThreshold))
                 Slider(value: $viewModel.config.speechPauseThreshold, in: 0.5...3.0, step: 0.25)
             }
-            Toggle("Wake word \"Hey Claude\" / \"Claudi\"", isOn: $viewModel.config.wakeWordEnabled)
+            Toggle("Wake word", isOn: $viewModel.config.wakeWordEnabled)
+            LabeledContent("My wake word") {
+                TextField("Hey Claude", text: $viewModel.config.customWakeWord)
+                    .multilineTextAlignment(.trailing)
+                    .autocorrectionDisabled()
+            }
+            Toggle("Use the glasses' microphone", isOn: $viewModel.config.glassesMic)
             Toggle("Keep listening briefly after the answer", isOn: $viewModel.config.autoListen)
             Toggle("Keep listening when the iPhone is locked", isOn: $viewModel.config.listenWhenLocked)
             Toggle("Keep display on while the app is open", isOn: $viewModel.config.keepScreenOn)

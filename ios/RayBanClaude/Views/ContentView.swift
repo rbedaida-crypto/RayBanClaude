@@ -639,7 +639,7 @@ struct ContentView: View {
         case .listening: return "Stop listening"
         case .speaking: return "Interrupt speech"
         case .disconnected: return "Connect"
-        case .standby: return "Speak – or just say \"Hey Claude\""
+        case .standby: return "Speak – or just say \"\(WakeWord.custom.isEmpty ? "Hey Claude" : WakeWord.custom)\""
         default: return "Speak"
         }
     }
